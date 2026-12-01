@@ -1,0 +1,7 @@
+# Build output — produced by ./build.sh
+build/
+
+# Local design reference images, not part of the project
+reference/
+
+.DS_Store

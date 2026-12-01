@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Roll Call</string>
+  <key>CFBundleDisplayName</key><string>Roll Call</string>
+  <key>CFBundleIdentifier</key><string>local.rollcall.widget</string>
+  <key>CFBundleExecutable</key><string>RollCall</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>Roll Call brings the Terminal tab of a Claude Code session to the front when you click its jump button, and opens a new tab to resume a session you pick in search.</string>
+</dict>
+</plist>
