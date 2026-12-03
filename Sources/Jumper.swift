@@ -57,55 +57,6 @@ enum Jumper {
         if !s.bundle.isEmpty { activate(bundle: s.bundle) }
     }
 
-    /// The shell line that reopens a past session. It has to run from the folder the session started in.
-    static func resumeCommand(id: String, cwd: String) -> String? {
-        guard id.range(of: "^[0-9a-fA-F-]{8,64}$", options: .regularExpression) != nil,
-              !cwd.contains("\n"), !cwd.contains("\r") else { return nil }
-        if cwd.isEmpty { return "claude --resume \(id)" }
-        let quoted = "'" + cwd.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        return "cd \(quoted) && claude --resume \(id)"
-    }
-
-    /// The AppleScript that runs `command` in a new Terminal tab.
-    ///
-    /// 1. No Terminal window open: run it in a new window.
-    /// 2. Otherwise press Cmd+T (needs the Accessibility permission) and check a tab really appeared.
-    /// 3. If it did, run the command there. If not, fall back to a new window, so the command is
-    ///    never typed into a tab that is already running something.
-    static func resumeScript(_ command: String) -> String {
-        let c = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        return """
-        tell application "Terminal"
-          activate
-          set c to "\(c)"
-          if (count of windows) is 0 then
-            do script c
-            return
-          end if
-          set w to front window
-          set n to count of tabs of w
-          try
-            delay 0.25
-            tell application "System Events"
-              if frontmost of process "Terminal" is false then error "Terminal is not in front"
-              keystroke "t" using command down
-            end tell
-            delay 0.4
-            if (count of tabs of w) > n then
-              do script c in selected tab of w
-              return
-            end if
-          end try
-          do script c
-        end tell
-        """
-    }
-
-    static func resume(id: String, cwd: String) {
-        guard let command = resumeCommand(id: id, cwd: cwd) else { return }
-        runScript(resumeScript(command))
-    }
-
     private static func runScript(_ source: String) {
         DispatchQueue.global(qos: .userInitiated).async {
             var err: NSDictionary?

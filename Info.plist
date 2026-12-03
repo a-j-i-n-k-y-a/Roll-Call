@@ -11,6 +11,6 @@
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Roll Call brings the Terminal tab of a Claude Code session to the front when you click its jump button, and opens a new tab to resume a session you pick in search.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Roll Call brings the Terminal tab of a Claude Code session to the front when you click its jump button.</string>
 </dict>
 </plist>

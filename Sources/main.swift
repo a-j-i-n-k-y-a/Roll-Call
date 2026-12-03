@@ -17,8 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var server: SocketServer!
     var panel: FloatingPanel!
     var statusItem: NSStatusItem!
-    var palette: Palette!
-    var searchKeyOK = false
     var widgetKeyOK = false
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -33,8 +31,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.reply = { [weak self] conn, text in self?.server.reply(conn, text) }
         store.onHide = { [weak self] in self?.panel.orderOut(nil) }
         store.onHeight = { [weak self] h in self?.setHeight(h) }
-        // The search box needs the keyboard, so the panel has to become the key window.
-        store.onSearch = { [weak self] in self?.panel.makeKeyAndOrderFront(nil) }
 
         do {
             try server.start()
@@ -51,8 +47,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         buildPanel()
-        palette = Palette(store: store)
-        searchKeyOK = HotKeys.register(.search) { [weak self] in self?.palette.toggle() }
         widgetKeyOK = HotKeys.register(.widget) { [weak self] in self?.toggleWidget() }
         buildStatusItem()
 
@@ -121,8 +115,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.image = NSImage(systemSymbolName: "person.3.fill", accessibilityDescription: "Roll Call")
         let menu = NSMenu()
-        let search = searchKeyOK ? "Search Sessions  (\(Shortcut.search.label))" : "Search Sessions"
-        menu.addItem(withTitle: search, action: #selector(searchSessions), keyEquivalent: "").target = self
         let toggle = widgetKeyOK ? "Show / Hide Roll Call  (\(Shortcut.widget.label))" : "Show / Hide Roll Call"
         menu.addItem(withTitle: toggle, action: #selector(toggleWidget), keyEquivalent: "").target = self
         menu.addItem(.separator())
@@ -133,15 +125,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
     }
 
-    @objc func searchSessions() { palette.show() }
-
-    /// Show the widget with every session listed, or hide it together with the search window.
+    /// Show the widget with every session listed, or hide it.
     @objc func toggleWidget() {
         if panel.isVisible {
-            palette.hide()
             panel.orderOut(nil)
         } else {
-            store.searching = false
             store.selected = nil
             store.collapsed = false
             panel.orderFrontRegardless()
@@ -158,19 +146,6 @@ let args = CommandLine.arguments
 if let i = args.firstIndex(of: "--snapshot"), args.count > i + 2 {
     // Render a demo state to a PNG, for checking the UI without opening the widget.
     Snapshot.render(state: args[i + 1], to: args[i + 2])
-    exit(0)
-}
-
-if let i = args.firstIndex(of: "--search") {
-    // Print what the search view would list for a query, without opening the widget.
-    let index = SessionIndex()
-    index.entries = SessionIndex.build()
-    let query = args.count > i + 1 ? args[i + 1] : ""
-    print("\(index.entries.count) sessions indexed")
-    for hit in index.search(query, limit: 12) {
-        let e = hit.entry
-        print("\(e.id)  \(e.title)\n    \(e.cwd)\n    \(Jumper.resumeCommand(id: e.id, cwd: e.cwd) ?? "<cannot resume>")")
-    }
     exit(0)
 }
 

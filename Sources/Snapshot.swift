@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Renders the widget with made-up sessions to a PNG (`RollCall --snapshot list|permission|question|detail|search|palette out.png`).
+/// Renders the widget with made-up sessions to a PNG (`RollCall --snapshot list|permission|question|detail out.png`).
 /// Only used to check the look of the UI; it never touches real sessions.
 enum Snapshot {
     static func demoStore(_ state: String) -> Store {
@@ -58,15 +58,6 @@ enum Snapshot {
             ]]]], wait: true, conn: 2)
         case "detail":
             store.selected = "inbox-module"
-        case "search", "palette":
-            store.index.frozen = true
-            store.index.entries = [
-                ("inbox-module", "Fix the missing inbox notification", "/Users/demo/inbox-module", "Fix the missing inbox notification"),
-                ("s2", "Helm chart values review", "/Users/demo/helm-charts", "Review the chart values before the release"),
-                ("s3", "SIEM log forwarder setup", "/Users/demo/siem-logs", "Check the log shipping config"),
-            ].map { SessionEntry(id: $0.0, title: $0.1, cwd: $0.2, lastUsed: Date(timeIntervalSince1970: 1_796_000_000),
-                                 prompts: [$0.3], head: ($0.1 + " " + $0.2).lowercased(), body: $0.3.lowercased()) }
-            store.searching = state == "search"
         default:
             break
         }
@@ -93,10 +84,7 @@ enum Snapshot {
 
     static func render(state: String, to path: String) {
         let store = demoStore(state)
-        let view: AnyView = state == "palette"
-            ? AnyView(PaletteView(store: store, index: store.index, close: {})
-                .frame(width: Palette.size.width, height: 330).background(Color(hex: 0x3A3A40)))
-            : AnyView(RootView(store: store).frame(width: Theme.width).padding(20).background(Color(hex: 0x0E0E10)))
+        let view = RootView(store: store).frame(width: Theme.width).padding(20).background(Color(hex: 0x0E0E10))
         let host = NSHostingView(rootView: view)
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)

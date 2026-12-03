@@ -160,9 +160,7 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if store.searching && !store.collapsed {
-            SearchView(store: store, index: store.index)
-        } else if let id = store.selected, let s = store.session(id), !store.collapsed {
+        if let id = store.selected, let s = store.session(id), !store.collapsed {
             DetailView(store: store, s: s)
         } else {
             ListView(store: store)
@@ -208,7 +206,6 @@ struct HeaderButtons: View {
     @ObservedObject var store: Store
     var body: some View {
         HStack(spacing: 2) {
-            IconButton(symbol: "magnifyingglass") { store.openSearch() }
             IconButton(symbol: store.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill") { store.soundOn.toggle() }
             IconButton(symbol: store.collapsed ? "chevron.down" : "chevron.up") { store.collapsed.toggle() }
             IconButton(symbol: "xmark") { store.onHide?() }
@@ -262,97 +259,6 @@ struct SessionCard: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Theme.lime, lineWidth: s.needsAttention ? 2 : 0)
         )
-    }
-}
-
-// MARK: - Search
-
-/// Search every past session by title, folder or prompt. Clicking a result opens it.
-struct SearchView: View {
-    @ObservedObject var store: Store
-    @ObservedObject var index: SessionIndex
-    @State private var query = ""
-    @FocusState private var focused: Bool
-
-    private static let rowHeight: CGFloat = 60
-    private static let day: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "d MMM"
-        return f
-    }()
-
-    var body: some View {
-        let hits = index.search(query)
-        VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                IconButton(symbol: "chevron.left") { store.searching = false }
-                Image(systemName: "magnifyingglass").font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.dim)
-                TextField("Search sessions", text: $query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white)
-                    .focused($focused)
-                    .onSubmit { if let first = hits.first { store.open(first.entry) } }
-                if index.loading { ProgressView().controlSize(.small) }
-                IconButton(symbol: "xmark") { store.onHide?() }
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.card))
-
-            if hits.isEmpty {
-                Text(index.loading ? "Reading your sessions…" : "No session matches “\(query)”.")
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.dim)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach(hits) { hit in row(hit) }
-                    }
-                }
-                .frame(height: min(CGFloat(hits.count) * (Self.rowHeight + 6) - 6, 390))
-            }
-        }
-        .padding(10)
-        .colorScheme(.dark)
-        .onAppear {
-            focused = true
-            index.refresh()
-        }
-        .onExitCommand { store.searching = false }
-    }
-
-    private func row(_ hit: SearchHit) -> some View {
-        let e = hit.entry
-        let live = store.session(e.id) != nil
-        return Button(action: { store.open(e) }) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    if live { Circle().fill(Theme.lime).frame(width: 6, height: 6) }
-                    Text(e.title).font(.system(size: 13, weight: .bold)).foregroundColor(.white).lineLimit(1)
-                    Spacer(minLength: 0)
-                    Text(Self.day.string(from: e.lastUsed)).font(.system(size: 11)).foregroundColor(Theme.dim)
-                }
-                Text(e.folder.isEmpty ? "unknown folder" : e.folder)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Theme.lime.opacity(0.9))
-                    .lineLimit(1)
-                Text(Store.oneLine(hit.snippet, 90))
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.dim)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: Self.rowHeight)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.card))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(e.cwd)
     }
 }
 

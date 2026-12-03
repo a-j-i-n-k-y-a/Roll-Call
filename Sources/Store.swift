@@ -99,11 +99,6 @@ final class Store: ObservableObject {
     @Published var selected: String?
     @Published var collapsed = false
     @Published var soundOn = true
-    @Published var searching = false
-
-    /// Every past session, for the search view.
-    let index = SessionIndex()
-    var onSearch: (() -> Void)?
 
     var reply: ((Int, String) -> Void)?
     var onHide: (() -> Void)?
@@ -340,22 +335,6 @@ final class Store: ObservableObject {
             s.phase = f.busy ? .working : .idle
             s.status = f.busy ? "Working…" : "Ready"
             sessions.append(s)
-        }
-    }
-
-    func openSearch() {
-        collapsed = false
-        searching = true
-        onSearch?()
-    }
-
-    /// A search result was picked: go to its tab if it is running, otherwise resume it in a new one.
-    func open(_ e: SessionEntry) {
-        searching = false
-        if let live = session(e.id) {
-            Jumper.jump(to: live)
-        } else {
-            Jumper.resume(id: e.id, cwd: e.cwd)
         }
     }
 
