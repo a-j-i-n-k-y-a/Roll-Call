@@ -1,7 +1,7 @@
 #!/bin/sh
 # Creates a signing identity for Roll Call, once.
 #
-# Why: macOS ties permissions (Accessibility, Automation) to an app's signature. An unsigned
+# Why: macOS ties permissions (such as Automation, used by the jump button) to an app's signature. An unsigned
 # ("ad-hoc") build gets a new signature every time, so the permissions were lost on each rebuild.
 # Signing every build with the same certificate keeps them.
 #

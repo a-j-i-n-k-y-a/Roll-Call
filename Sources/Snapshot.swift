@@ -27,37 +27,37 @@ enum Snapshot {
             ["tool_name": "Bash", "tool_use_id": id, "tool_input": ["command": cmd, "description": desc]]
         }
 
-        feed("inbox-module", "UserPromptSubmit", ["prompt": "Fix the missing inbox notification"])
-        feed("inbox-module", "PreToolUse", todos(4, 7, "Running tests"))
-        feed("inbox-module", "PreToolUse", ["tool_name": "Read", "tool_use_id": "a1", "tool_input": ["file_path": "/x/notify.py"]])
-        feed("inbox-module", "PostToolUse", ["tool_name": "Read", "tool_use_id": "a1"])
-        feed("inbox-module", "PreToolUse", ["tool_name": "Edit", "tool_use_id": "a2", "tool_input": ["file_path": "/x/inbox_service.py"]])
-        feed("inbox-module", "PostToolUse", ["tool_name": "Edit", "tool_use_id": "a2"])
-        feed("inbox-module", "PreToolUse", bash("a3", "pytest tests/inbox -q", "Running inbox tests"))
+        feed("api-server", "UserPromptSubmit", ["prompt": "Fix the failing login test"])
+        feed("api-server", "PreToolUse", todos(4, 7, "Running tests"))
+        feed("api-server", "PreToolUse", ["tool_name": "Read", "tool_use_id": "a1", "tool_input": ["file_path": "/x/auth.py"]])
+        feed("api-server", "PostToolUse", ["tool_name": "Read", "tool_use_id": "a1"])
+        feed("api-server", "PreToolUse", ["tool_name": "Edit", "tool_use_id": "a2", "tool_input": ["file_path": "/x/login_service.py"]])
+        feed("api-server", "PostToolUse", ["tool_name": "Edit", "tool_use_id": "a2"])
+        feed("api-server", "PreToolUse", bash("a3", "pytest tests/auth -q", "Running auth tests"))
 
-        feed("helm-charts", "UserPromptSubmit", ["prompt": "Review the chart values"])
-        feed("helm-charts", "PreToolUse", todos(2, 5, "Reading values.yaml"))
-        feed("helm-charts", "PreToolUse", ["tool_name": "Read", "tool_use_id": "b1", "tool_input": ["file_path": "/x/values.yaml"]])
+        feed("web-app", "UserPromptSubmit", ["prompt": "Review the settings page"])
+        feed("web-app", "PreToolUse", todos(2, 5, "Reading settings.tsx"))
+        feed("web-app", "PreToolUse", ["tool_name": "Read", "tool_use_id": "b1", "tool_input": ["file_path": "/x/settings.tsx"]])
 
-        feed("siem-logs", "UserPromptSubmit", ["prompt": "Check the log shipping config"])
-        feed("siem-logs", "PreToolUse", todos(4, 6, "Checking the forwarder"))
-        feed("siem-logs", "PreToolUse", bash("c1", "kubectl get pods -n logging", "Listing logging pods"))
+        feed("deploy-scripts", "UserPromptSubmit", ["prompt": "Check the deploy script"])
+        feed("deploy-scripts", "PreToolUse", todos(4, 6, "Checking the dry run"))
+        feed("deploy-scripts", "PreToolUse", bash("c1", "./deploy.sh --dry-run", "Dry run of the deploy"))
 
-        feed("learning-notes", "UserPromptSubmit", ["prompt": "Draft the TLS note"])
-        feed("learning-notes", "PreToolUse", todos(3, 5, "Writing the draft"))
-        feed("learning-notes", "PreToolUse", ["tool_name": "Write", "tool_use_id": "d1", "tool_input": ["file_path": "/x/tls.md"]])
+        feed("docs-site", "UserPromptSubmit", ["prompt": "Draft the setup guide"])
+        feed("docs-site", "PreToolUse", todos(3, 5, "Writing the draft"))
+        feed("docs-site", "PreToolUse", ["tool_name": "Write", "tool_use_id": "d1", "tool_input": ["file_path": "/x/setup.md"]])
 
         switch state {
         case "permission":
-            feed("siem-logs", "PermissionRequest",
-                 ["tool_name": "Bash", "tool_input": ["command": "kubectl get pods -n logging"]], wait: true, conn: 1)
+            feed("deploy-scripts", "PermissionRequest",
+                 ["tool_name": "Bash", "tool_input": ["command": "./deploy.sh --dry-run"]], wait: true, conn: 1)
         case "question":
-            feed("helm-charts", "PreToolUse", ["tool_name": "AskUserQuestion", "tool_input": ["questions": [[
-                "header": "Scope", "question": "Which environment should I review?", "multiSelect": false,
-                "options": [["label": "Staging only"], ["label": "Production only"], ["label": "Both"]],
+            feed("web-app", "PreToolUse", ["tool_name": "AskUserQuestion", "tool_input": ["questions": [[
+                "header": "Scope", "question": "Which pages should I review?", "multiSelect": false,
+                "options": [["label": "Settings only"], ["label": "Profile only"], ["label": "Both"]],
             ]]]], wait: true, conn: 2)
         case "detail":
-            store.selected = "inbox-module"
+            store.selected = "api-server"
         default:
             break
         }
@@ -66,7 +66,7 @@ enum Snapshot {
 
     /// Prints the exact text the widget would hand back to Claude Code for each button.
     static func selfTest() {
-        for (state, sid) in [("permission", "siem-logs"), ("question", "helm-charts")] {
+        for (state, sid) in [("permission", "deploy-scripts"), ("question", "web-app")] {
             for choice in ["yes", "no", "handoff"] {
                 let store = demoStore(state)
                 store.reply = { _, text in print("\(state)/\(choice): \(text.isEmpty ? "<no output, normal prompt is used>" : text)") }
@@ -76,7 +76,7 @@ enum Snapshot {
                 } else if state == "permission" {
                     store.decide(sid, allow: choice == "yes")
                 } else if choice == "yes" {
-                    store.answer(sid, selections: [0: ["Staging only"]])
+                    store.answer(sid, selections: [0: ["Settings only"]])
                 }
             }
         }

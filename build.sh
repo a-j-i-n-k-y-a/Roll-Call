@@ -9,7 +9,7 @@ swiftc -O -swift-version 5 -target arm64-apple-macos14.0 Sources/*.swift -o "$AP
 cp Info.plist "$APP/Contents/Info.plist"
 
 # Sign with the same certificate every time, so macOS keeps the permissions you granted
-# (Accessibility, Automation). An ad-hoc signature changes on every build and loses them.
+# (Automation, used by the jump button). An ad-hoc signature changes on every build and loses them.
 KC="$HOME/.rollcall/signing.keychain-db"
 ./setup-signing.sh >/dev/null
 security unlock-keychain -p "$(cat "$HOME/.rollcall/signing-pass")" "$KC"
